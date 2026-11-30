@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PROTOCOL // V — Tactical 3D FPS</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- MAIN MENU / AGENT SELECT -->
+  <div id="menu-screen">
+    <div class="menu-wrap">
+      <div class="menu-header">
+        <div>
+          <div class="brand-tag">ASCENT // TACTICAL SHOOTER</div>
+          <h1 class="brand-title">PROTOCOL <span>//</span> V</h1>
+        </div>
+        <div class="controls-summary">
+          <div><kbd>WASD</kbd> 이동 · <kbd>Shift</kbd> 천천히 걷기 · <kbd>Ctrl</kbd> 앉기 · <kbd>Space</kbd> 점프</div>
+          <div><kbd>좌클릭</kbd> 사격 · <kbd>우클릭</kbd> 정조준/점사 · <kbd>R</kbd> 재장전 · <kbd>1/2/3</kbd> 무기 · <kbd>Z</kbd> 핑</div>
+          <div><kbd>C/Q/E/X</kbd> 요원 스킬 · <kbd>B</kbd> 상점 · <kbd>4/F</kbd> 스파이크 설치·해체 · <kbd>Tab</kbd> 점수판</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">SELECT AGENT // 요원 선택 (제트 · 피닉스 · 소바 · 허쉬)</div>
+        <div id="agent-cards"></div>
+      </div>
+
+      <div class="skin-row">
+        <div>
+          <div class="section-label">WEAPON SKIN // 총 스킨 (무료)</div>
+          <div class="btn-group" id="gun-skin-list"></div>
+        </div>
+        <div>
+          <div class="section-label">MELEE SKIN // 칼 스킨 (무료)</div>
+          <div class="btn-group" id="knife-skin-list"></div>
+        </div>
+      </div>
+
+      <div class="menu-options-row">
+        <div>
+          <div class="section-label">TEAM MODE // 팀 설정</div>
+          <div class="btn-group">
+            <button class="opt-btn team-mode-btn active" data-mode="solo">솔로 (1v4 · 아군 없음)</button>
+            <button class="opt-btn team-mode-btn" data-mode="squad">스쿼드 (4v4)</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-label">BOT DIFFICULTY // 봇 난이도</div>
+          <div class="btn-group">
+            <button class="opt-btn diff-btn" data-diff="easy">쉬움</button>
+            <button class="opt-btn diff-btn active" data-diff="normal">보통</button>
+            <button class="opt-btn diff-btn" data-diff="hard">어려움</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-label">STARTING SIDE // 시작 진영</div>
+          <div class="btn-group">
+            <button class="opt-btn side-btn active" data-side="attack">공격 (ATTACK)</button>
+            <button class="opt-btn side-btn" data-side="defend">수비 (DEFEND)</button>
+          </div>
+        </div>
+
+        <button id="start-match-btn" class="primary-cta">매치 시작 (5선승)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- IN-GAME HUD -->
+  <div id="hud" class="hidden">
+    <div id="minimap-wrap">
+      <canvas id="minimap-canvas" width="180" height="190"></canvas>
+    </div>
+
+    <div id="top-bar">
+      <div class="team-box">
+        <span class="alive-pips ally" id="alive-ally">●●●●</span>
+        <span class="score-num ally" id="score-ally">0</span>
+      </div>
+      <div class="timer-box">
+        <div id="round-timer">1:40</div>
+        <div id="round-label">R1 · 공격</div>
+      </div>
+      <div class="team-box">
+        <span class="score-num enemy" id="score-enemy">0</span>
+        <span class="alive-pips enemy" id="alive-enemy">●●●●</span>
+      </div>
+    </div>
+
+    <div id="killfeed"></div>
+
+    <div id="buy-phase-hint" class="hidden">구매 페이즈 — [B] 무기 상점 열기 · [P] 즉시 전투 시작</div>
+    <div id="spectate-banner" class="hidden">관전 중 — [좌클릭 / Space] 아군 시점 전환</div>
+    <div id="action-hint" class="hidden"></div>
+
+    <div id="spike-progress-wrap" class="hidden">
+      <div id="spike-progress-label">스파이크 설치 중...</div>
+      <div class="progress-track"><div id="spike-progress-fill"></div></div>
+    </div>
+
+    <div id="bottom-hud">
+      <div class="hud-panel vitals-panel">
+        <div>
+          <div class="vital-num" id="hud-hp">100</div>
+          <div class="vital-label">HP</div>
+        </div>
+        <div>
+          <div class="vital-num" id="hud-armor">0</div>
+          <div class="vital-label">SHIELD</div>
+        </div>
+      </div>
+
+      <div class="abilities-panel">
+        <div class="ab-slot" id="ab-C">
+          <div class="ab-slot-key">C</div>
+          <div class="ab-name">-</div>
+          <div class="ab-count">0</div>
+        </div>
+        <div class="ab-slot" id="ab-Q">
+          <div class="ab-slot-key">Q</div>
+          <div class="ab-name">-</div>
+          <div class="ab-count">0</div>
+        </div>
+        <div class="ab-slot" id="ab-E">
+          <div class="ab-slot-key">E</div>
+          <div class="ab-name">-</div>
+          <div class="ab-count">0</div>
+        </div>
+        <div class="ab-slot" id="ab-X">
+          <div class="ab-slot-key">X (ULT)</div>
+          <div class="ab-name">-</div>
+          <div class="ab-count">0/6</div>
+        </div>
+      </div>
+
+      <div class="hud-panel weapon-panel">
+        <div id="hud-weapon">클래식</div>
+        <div id="hud-ammo">12 / 36</div>
+        <div id="hud-credits">800 CR</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CROSSHAIR & OVERLAYS -->
+  <div id="crosshair" class="hidden">
+    <div id="ch-top" class="ch-line"></div>
+    <div id="ch-bot" class="ch-line"></div>
+    <div id="ch-left" class="ch-line"></div>
+    <div id="ch-right" class="ch-line"></div>
+    <div id="ch-dot" class="ch-line"></div>
+  </div>
+  <div id="hitmarker" class="hidden"></div>
+  <div id="scope-overlay" class="hidden"></div>
+  <div id="flash-overlay"></div>
+  <div id="damage-overlay"></div>
+
+  <div id="round-banner" class="hidden">
+    <div id="banner-title">ROUND 1</div>
+    <div id="banner-sub">공격 진영</div>
+  </div>
+  <div id="kill-banner" class="hidden">KILL</div>
+
+  <!-- POINTER LOCK PROMPT -->
+  <div id="pointer-prompt" class="hidden">
+    <div class="prompt-card">
+      <h2>화면을 클릭해 조준을 활성화하세요</h2>
+      <p>ESC를 누르면 설정 / 일시정지 메뉴가 열립니다</p>
+    </div>
+  </div>
+
+  <!-- BUY MENU MODAL -->
+  <div id="buy-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>ARMORY // 무기 및 스킬 상점</h2>
+        <div style="font-size:20px;font-weight:900;color:var(--val-gold)" id="buy-credits">800 CR</div>
+      </div>
+      <div class="buy-section-title">WEAPONS // 주무기 & 보조무기</div>
+      <div class="buy-grid" id="buy-weapons-grid"></div>
+      <div class="buy-section-title">SHIELDS // 방어구</div>
+      <div class="buy-grid" id="buy-armor-grid" style="grid-template-columns:repeat(2,1fr)"></div>
+      <div class="buy-section-title">ABILITIES // 요원 스킬</div>
+      <div class="buy-grid" id="buy-abilities-grid"></div>
+      <div class="modal-actions">
+        <button id="ready-combat-btn" class="opt-btn">즉시 전투 시작 [P]</button>
+        <button id="close-buy-btn" class="primary-cta" style="padding:10px 26px;font-size:14px">닫기 [B]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAUSE / CROSSHAIR SETTINGS MODAL -->
+  <div id="pause-modal" class="modal-backdrop hidden">
+    <div class="modal-box" style="max-width:480px">
+      <div class="modal-header">
+        <h2>SETTINGS // 게임 설정</h2>
+      </div>
+      <div class="setting-row">
+        <span>마우스 감도 (<span id="sens-val">2.2</span>)</span>
+        <input id="sens-slider" type="range" min="0.5" max="6.0" step="0.1" value="2.2" />
+      </div>
+      <div class="setting-row">
+        <span>조준선 색상</span>
+        <input id="ch-color" type="color" value="#00F5D4" />
+      </div>
+      <div class="setting-row">
+        <span>조준선 길이</span>
+        <input id="ch-len" type="range" min="2" max="18" value="8" />
+      </div>
+      <div class="setting-row">
+        <span>조준선 간격</span>
+        <input id="ch-gap" type="range" min="0" max="12" value="4" />
+      </div>
+      <div class="setting-row">
+        <span>조준선 두께</span>
+        <input id="ch-thick" type="range" min="1" max="5" value="2" />
+      </div>
+      <div class="setting-row">
+        <span>이동 오차 반영 (동적 조준선)</span>
+        <input id="ch-dyn" type="checkbox" checked />
+      </div>
+      <div class="modal-actions">
+        <button id="quit-menu-btn" class="opt-btn">메인 메뉴로</button>
+        <button id="resume-btn" class="primary-cta" style="padding:10px 26px;font-size:14px">계속하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCOREBOARD MODAL (TAB) -->
+  <div id="scoreboard-modal" class="modal-backdrop hidden" style="pointer-events:none">
+    <div class="modal-box" style="max-width:560px">
+      <div class="modal-header">
+        <h2>SCOREBOARD // 전적표</h2>
+      </div>
+      <table class="sb-table">
+        <thead>
+          <tr><th>요원</th><th>진영</th><th>킬</th><th>데스</th><th>크레딧</th></tr>
+        </thead>
+        <tbody id="scoreboard-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- MATCH END MODAL -->
+  <div id="match-end-modal" class="modal-backdrop hidden">
+    <div class="modal-box" style="max-width:460px;text-align:center">
+      <h1 id="match-end-title" style="font-size:34px;font-weight:900;margin-bottom:8px">VICTORY</h1>
+      <div id="match-end-score" style="font-size:44px;font-weight:900;margin-bottom:10px">5 : 2</div>
+      <div id="match-end-stats" style="color:var(--text-muted);margin-bottom:22px">KILLS 0 / DEATHS 0</div>
+      <div class="modal-actions" style="justify-content:center">
+        <button id="back-lobby-btn" class="opt-btn">로비로 이동</button>
+        <button id="play-again-btn" class="primary-cta" style="padding:12px 28px;font-size:14px">다시 플레이</button>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="js/app.bundle.js"></script>
+</body>
+</html>
